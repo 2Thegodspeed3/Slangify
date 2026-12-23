@@ -1,0 +1,288 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'sommakara684@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedUser()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list
+        && val.size() >= 1
+        && val.size() <= maxItems
+        && val[0] is string
+        && val[0].size() <= 60;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminRecord(data, uidPath) {
+      return data.keys().hasAll(['uid', 'label', 'addedByUid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'label', 'addedByUid', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == uidPath
+        && isBoundedString(data.label, 1, 80)
+        && isValidId(data.addedByUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'authorUid', 'submittedBy', 'term', 'ipa', 'partOfSpeech',
+          'definition', 'simpleExplanation', 'exampleSentence', 'origin',
+          'originStatus', 'country', 'categories', 'tones', 'contexts',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid', 'submittedBy', 'term', 'nativeScript', 'ipa', 'partOfSpeech',
+          'definition', 'simpleExplanation', 'exampleSentence', 'origin',
+          'originStatus', 'country', 'categories', 'tones', 'contexts',
+          'status', 'moderationNote', 'publishedSlug', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.authorUid)
+        && isBoundedString(data.submittedBy, 1, 80)
+        && isBoundedString(data.term, 1, 80)
+        && isOptionalBoundedString(data, 'nativeScript', 80)
+        && isBoundedString(data.ipa, 0, 80)
+        && data.partOfSpeech in ['noun', 'verb', 'adjective', 'adverb', 'interjection', 'phrase', 'abbreviation', 'suffix', 'prefix']
+        && isBoundedString(data.definition, 3, 600)
+        && isBoundedString(data.simpleExplanation, 3, 600)
+        && isBoundedString(data.exampleSentence, 3, 400)
+        && isBoundedString(data.origin, 0, 800)
+        && data.originStatus in ['verified', 'disputed', 'uncertain']
+        && isBoundedString(data.country, 2, 80)
+        && isValidStringList(data.categories, 5)
+        && isValidStringList(data.tones, 5)
+        && isValidStringList(data.contexts, 5)
+        && data.status in ['pending', 'approved', 'rejected']
+        && isOptionalBoundedString(data, 'moderationNote', 400)
+        && (!('publishedSlug' in data) || (data.publishedSlug is string && data.publishedSlug.size() <= 100 && data.publishedSlug.matches('^[a-zA-Z0-9_\\-]+$')))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'reporterUid', 'reportedBy', 'entrySlug', 'entryTerm',
+          'reason', 'details', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'reporterUid', 'reportedBy', 'entrySlug', 'entryTerm',
+          'reason', 'details', 'suggestedCorrection', 'status',
+          'moderationNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.reporterUid)
+        && isBoundedString(data.reportedBy, 1, 80)
+        && isValidId(data.entrySlug)
+        && data.entrySlug.size() <= 100
+        && isBoundedString(data.entryTerm, 1, 80)
+        && data.reason in ['inaccurate-definition', 'wrong-origin', 'offensive-label', 'typo', 'other']
+        && isBoundedString(data.details, 3, 800)
+        && isOptionalBoundedString(data, 'suggestedCorrection', 600)
+        && data.status in ['open', 'resolved', 'dismissed']
+        && isOptionalBoundedString(data, 'moderationNote', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublishedWord(data, slugPath) {
+      return data.keys().hasAll([
+          'slug', 'term', 'ipa', 'partOfSpeech', 'definition',
+          'simpleExplanation', 'exampleSentence', 'origin', 'originStatus',
+          'country', 'region', 'popularity', 'popularityScore', 'firstUsed',
+          'addedAt', 'categories', 'tones', 'contexts',
+          'approvedFromId', 'approvedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'term', 'nativeScript', 'ipa', 'partOfSpeech', 'definition',
+          'simpleExplanation', 'exampleSentence', 'origin', 'originStatus',
+          'originNote', 'country', 'region', 'popularity', 'popularityScore',
+          'firstUsed', 'addedAt', 'categories', 'tones', 'contexts',
+          'approvedFromId', 'approvedByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.slug)
+        && data.slug == slugPath
+        && data.slug.size() <= 100
+        && isBoundedString(data.term, 1, 80)
+        && isOptionalBoundedString(data, 'nativeScript', 80)
+        && isBoundedString(data.ipa, 1, 80)
+        && data.partOfSpeech in ['noun', 'verb', 'adjective', 'adverb', 'interjection', 'phrase', 'abbreviation', 'suffix', 'prefix']
+        && isBoundedString(data.definition, 3, 600)
+        && isBoundedString(data.simpleExplanation, 3, 600)
+        && isBoundedString(data.exampleSentence, 3, 400)
+        && isBoundedString(data.origin, 0, 800)
+        && data.originStatus in ['verified', 'disputed', 'uncertain']
+        && isOptionalBoundedString(data, 'originNote', 400)
+        && isBoundedString(data.country, 2, 80)
+        && isBoundedString(data.region, 2, 80)
+        && data.popularity in ['ubiquitous', 'trending', 'common', 'niche']
+        && data.popularityScore is number
+        && data.popularityScore >= 1
+        && data.popularityScore <= 100
+        && isBoundedString(data.firstUsed, 1, 80)
+        && isBoundedString(data.addedAt, 8, 20)
+        && isValidStringList(data.categories, 5)
+        && isValidStringList(data.tones, 5)
+        && isValidStringList(data.contexts, 5)
+        && isValidId(data.approvedFromId)
+        && isValidId(data.approvedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /admins/{uid} ---
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (uid == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidAdminRecord(incoming(), uid)
+        && incoming().addedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // --- Collection: /submissions/{submissionId} ---
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId)
+        && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().authorUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().status == 'pending'
+        && !('moderationNote' in incoming())
+        && !('publishedSlug' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          (incoming().status == 'approved'
+            && 'publishedSlug' in incoming()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'publishedSlug', 'moderationNote', 'updatedAt']))
+          || (incoming().status == 'rejected'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'moderationNote', 'updatedAt']))
+          || (incoming().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'moderationNote', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+
+    // --- Collection: /reports/{reportId} ---
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId)
+        && isVerifiedUser()
+        && (existing().reporterUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser()
+        && (isAdmin() || existing().reporterUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().reporterUid == request.auth.uid
+        && incoming().status == 'open'
+        && !('moderationNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().entrySlug == existing().entrySlug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'moderationNote', 'updatedAt']);
+
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // --- Collection: /publishedWords/{slug} ---
+    match /publishedWords/{slug} {
+      allow get: if isValidId(slug);
+      allow list: if true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(slug)
+        && isValidPublishedWord(incoming(), slug)
+        && incoming().approvedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(slug)
+        && isValidPublishedWord(incoming(), slug)
+        && incoming().slug == existing().slug
+        && incoming().approvedFromId == existing().approvedFromId
+        && incoming().approvedByUid == existing().approvedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'term', 'nativeScript', 'ipa', 'partOfSpeech', 'definition',
+          'simpleExplanation', 'exampleSentence', 'origin', 'originStatus',
+          'originNote', 'country', 'region', 'popularity', 'popularityScore',
+          'firstUsed', 'categories', 'tones', 'contexts', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(slug) && isAdmin();
+    }
+  }
+}

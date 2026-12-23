@@ -1,0 +1,376 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator grant keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Short display label for the administrator (no sensitive PII)."
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "label", "addedByUid", "createdAt"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Community-submitted slang word awaiting admin moderation.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "submittedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "term": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "nativeScript": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "ipa": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "partOfSpeech": {
+          "type": "string",
+          "enum": ["noun", "verb", "adjective", "adverb", "interjection", "phrase", "abbreviation", "suffix", "prefix"]
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600
+        },
+        "simpleExplanation": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600
+        },
+        "exampleSentence": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "origin": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "originStatus": {
+          "type": "string",
+          "enum": ["verified", "disputed", "uncertain"]
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "categories": {
+          "type": "array",
+          "description": "Bounded list of 1-5 category slugs."
+        },
+        "tones": {
+          "type": "array",
+          "description": "Bounded list of 1-5 tone labels."
+        },
+        "contexts": {
+          "type": "array",
+          "description": "Bounded list of 1-5 usage contexts."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "moderationNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "publishedSlug": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorUid",
+        "submittedBy",
+        "term",
+        "ipa",
+        "partOfSpeech",
+        "definition",
+        "simpleExplanation",
+        "exampleSentence",
+        "origin",
+        "originStatus",
+        "country",
+        "categories",
+        "tones",
+        "contexts",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DefinitionReport": {
+      "title": "DefinitionReport",
+      "description": "Accuracy report filed against an existing dictionary entry.",
+      "type": "object",
+      "properties": {
+        "reporterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reportedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "entrySlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entryTerm": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["inaccurate-definition", "wrong-origin", "offensive-label", "typo", "other"]
+        },
+        "details": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 800
+        },
+        "suggestedCorrection": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved", "dismissed"]
+        },
+        "moderationNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reporterUid",
+        "reportedBy",
+        "entrySlug",
+        "entryTerm",
+        "reason",
+        "details",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishedWord": {
+      "title": "PublishedWord",
+      "description": "Approved community slang entry published to the public SLANGIFY dictionary.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "term": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "nativeScript": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "ipa": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "partOfSpeech": {
+          "type": "string",
+          "enum": ["noun", "verb", "adjective", "adverb", "interjection", "phrase", "abbreviation", "suffix", "prefix"]
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600
+        },
+        "simpleExplanation": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600
+        },
+        "exampleSentence": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "origin": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "originStatus": {
+          "type": "string",
+          "enum": ["verified", "disputed", "uncertain"]
+        },
+        "originNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "popularity": {
+          "type": "string",
+          "enum": ["ubiquitous", "trending", "common", "niche"]
+        },
+        "popularityScore": {
+          "type": "number"
+        },
+        "firstUsed": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "addedAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "categories": {
+          "type": "array"
+        },
+        "tones": {
+          "type": "array"
+        },
+        "contexts": {
+          "type": "array"
+        },
+        "approvedFromId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "approvedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "term",
+        "ipa",
+        "partOfSpeech",
+        "definition",
+        "simpleExplanation",
+        "exampleSentence",
+        "origin",
+        "originStatus",
+        "country",
+        "region",
+        "popularity",
+        "popularityScore",
+        "firstUsed",
+        "addedAt",
+        "categories",
+        "tones",
+        "contexts",
+        "approvedFromId",
+        "approvedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator UIDs permitted to moderate submissions, reports, and published words."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Community word suggestions awaiting admin review."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/DefinitionReport" },
+      "description": "Accuracy reports submitted for existing slang entries."
+    },
+    "/publishedWords/{slug}": {
+      "schema": { "$ref": "#/entities/PublishedWord" },
+      "description": "Publicly readable community words approved by an admin."
+    }
+  }
+}

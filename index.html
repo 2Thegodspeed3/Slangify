@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SLANGIFY — Global Internet Slang Dictionary & Lexicon</title>
+    <meta
+      name="description"
+      content="Discover, search, and understand internet, gaming, music, and regional slang with IPA pronunciation, verified origins, natural examples, and interactive tools."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SLANGIFY" />
+    <meta property="og:title" content="SLANGIFY — Global Internet Slang Dictionary & Lexicon" />
+    <meta
+      property="og:description"
+      content="Discover, search, and understand internet, gaming, music, and regional slang with IPA pronunciation, verified origins, natural examples, and interactive tools."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SLANGIFY — Global Internet Slang Dictionary & Lexicon" />
+    <meta
+      name="twitter:description"
+      content="Understand the language of the internet. Search 112+ authentic global slang expressions with verified origins and everyday explanations."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Khmer:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json" id="slangify-jsonld">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "SLANGIFY",
+        "applicationCategory": "ReferenceApplication",
+        "operatingSystem": "All",
+        "description": "A global slang dictionary to discover, search, understand, and learn slang words and expressions used across the internet, social media, music, gaming, and everyday conversations.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('slangify_theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#FAFAFC] text-[#111118] dark:bg-[#0B0B10] dark:text-[#F3F4F6] antialiased selection:bg-indigo-600/15 selection:text-indigo-900 dark:selection:bg-indigo-400/25 dark:selection:text-indigo-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
